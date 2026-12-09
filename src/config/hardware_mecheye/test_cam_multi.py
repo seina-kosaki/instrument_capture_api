@@ -126,8 +126,8 @@ def main() -> None:
     #################### 前準備 ####################
     # 1.クラス初期化
     camera_manager = CameraManager(
-        r".\src\config\hardware_realsense\camera_param.yaml",
-        r".\src\config\hardware_realsense\camera_id.yaml",
+        r".\src\config\hardware_mecheye\camera_param.yaml",
+        r".\src\config\hardware_mecheye\camera_id.yaml",
     )
 
     # 2.priority順で全カメラ起動

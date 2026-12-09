@@ -87,8 +87,8 @@ wheels = [
 
 [[package]]
 name = "camlib"
-version = "0.9.12"
-source = { path = "wheels/camlib-0.9.12-cp310-cp310-win_amd64.whl" }
+version = "0.9.20"
+source = { path = "wheels/camlib-0.9.20-cp310-cp310-win_amd64.whl" }
 dependencies = [
     { name = "numpy" },
     { name = "open3d" },
@@ -98,7 +98,7 @@ dependencies = [
     { name = "pyyaml" },
 ]
 wheels = [
-    { filename = "camlib-0.9.12-cp310-cp310-win_amd64.whl", hash = "sha256:9a96a2079561ac803da6921c8316ba90c027444f249f14367faf5194d7a048ae" },
+    { filename = "camlib-0.9.20-cp310-cp310-win_amd64.whl", hash = "sha256:b85707f59fca6470526e6d1c5a8f5f6cf4701421b2be3da0f3fa5edad146e393" },
 ]
 
 [package.metadata]
@@ -366,7 +366,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "arena-api", path = "wheels/arena_api-2.9.5-py3-none-any.whl" },
-    { name = "camlib", path = "wheels/camlib-0.9.12-cp310-cp310-win_amd64.whl" },
+    { name = "camlib", path = "wheels/camlib-0.9.20-cp310-cp310-win_amd64.whl" },
     { name = "fastapi", specifier = ">=0.110" },
     { name = "mecheyeapi", specifier = ">=2.6.0" },
     { name = "numpy", specifier = ">=2.2.6" },

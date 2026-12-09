@@ -34,6 +34,7 @@ import {
   type Session,
   type TagResult,
 } from "./api";
+import { getContainedImageBounds, getNormalizedImagePoint } from "./tagCoordinates";
 import AnalysisView from "./AnalysisView";
 
 type Step = "session" | "declaration" | "confirm" | "capture";
@@ -231,9 +232,13 @@ function App() {
       return;
     }
     const bounds = event.currentTarget.getBoundingClientRect();
+    const imageBounds = getContainedImageBounds(image.width, image.height, bounds.width, bounds.height);
+    const coordinates = imageBounds
+      ? getNormalizedImagePoint(event.clientX, event.clientY, bounds, imageBounds)
+      : null;
+    if (!coordinates) return;
     const point: Point = {
-      x: Math.min(1, Math.max(0, (event.clientX - bounds.left) / bounds.width)),
-      y: Math.min(1, Math.max(0, (event.clientY - bounds.top) / bounds.height)),
+      ...coordinates,
       status: "visible",
     };
     if (pointKind === "center" && targetIndex < 0) {
@@ -406,6 +411,10 @@ function App() {
   const declaredTypeCount = Object.keys(selected).length;
   const pointLabels: Record<PointKind, string> = { center: "中心", end_a: "端点 A", end_b: "端点 B" };
   const previewUrl = `${API_BASE}/camera/preview?frame=${previewTick}`;
+
+  const tagImageBounds = image
+    ? getContainedImageBounds(image.width, image.height, 16, 9)
+    : null;
 
   return (
     <div className="app-shell">
@@ -593,16 +602,26 @@ function App() {
                   <div className="review-heading"><div><span className="eyebrow">CAPTURED IMAGE</span><h2>タグ付け</h2></div>{image && <span className={`tag-status ${image.tag_status}`}>{image.tag_status === "tagged" ? "TAGGED" : "UNTAGGED"}</span>}</div>
                   {image ? <>
                     <div className="tag-image-wrap" onClick={addPoint} role="application" aria-label="画像上をクリックして点を登録">
-                      <img src={imageUrl(image.file_url)} alt="撮影画像" />
-                      <svg className="point-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                        {hints.map((hint, index) => {
-                          const points = [hint.center, hint.end_a, hint.end_b].filter((point): point is Point => point !== null);
-                          return <g key={`${hint.instrument_uid}-${index}`}>
-                            {points.length > 1 && <polyline points={points.map((point) => `${point.x * 100},${point.y * 100}`).join(" ")} className="point-line" />}
-                            {points.map((point, pointIndex) => <circle key={pointIndex} cx={point.x * 100} cy={point.y * 100} r="1.4" className={`point-dot point-${pointIndex}`} />)}
-                          </g>;
-                        })}
-                      </svg>
+                      {tagImageBounds && <div
+                        className="tag-image-content"
+                        style={{
+                          left: `${tagImageBounds.left * 100}%`,
+                          top: `${tagImageBounds.top * 100}%`,
+                          width: `${tagImageBounds.width * 100}%`,
+                          height: `${tagImageBounds.height * 100}%`,
+                        }}
+                      >
+                        <img src={imageUrl(image.file_url)} alt="撮影画像" />
+                        <svg className="point-overlay" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                          {hints.map((hint, index) => {
+                            const points = [hint.center, hint.end_a, hint.end_b].filter((point): point is Point => point !== null);
+                            return <g key={`${hint.instrument_uid}-${index}`}>
+                              {points.length > 1 && <polyline points={points.map((point) => `${point.x * 100},${point.y * 100}`).join(" ")} className="point-line" />}
+                              {points.map((point, pointIndex) => <circle key={pointIndex} cx={point.x * 100} cy={point.y * 100} r="1.4" className={`point-dot point-${pointIndex}`} />)}
+                            </g>;
+                          })}
+                        </svg>
+                      </div>}
                       {image.tag_status === "tagged" && <div className="saved-overlay"><CheckCircle2 size={16} /> 保存済み</div>}
                     </div>
                     <div className="image-metadata">

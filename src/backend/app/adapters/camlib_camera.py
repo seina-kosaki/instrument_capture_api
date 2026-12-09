@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 import numpy as np
+import open3d
 import tifffile
 import yaml
 from PIL import Image
@@ -163,6 +164,7 @@ class CamlibCamera:
             raise
         except BaseException as exc:
             raise RuntimeError("camlibまたはカメラSDKのランタイムを読み込めません") from exc
+
 
         return CameraManager(str(self._param_path), str(self._id_path))
 

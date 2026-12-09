@@ -239,7 +239,7 @@ cameras:
   #     packet_delay: 0
   #     confidence_threshold: 0
 
-  
+
   # container_cam_2 :
   #   type: triton_and_helios
   #   resolution: [640, 480]
@@ -313,7 +313,7 @@ cameras:
       # IPのみで接続する場合はdevice_idを削除して指定する。
       # ip_address: "192.168.1.10"
       # 以下の設定は任意。省略した項目はカメラ側の設定を使用する。
-      user_set_path: "C:/work/SPD/instrument_capture_api/src/config/hardware_mecheye/mecheye_param_20261027.json" # カメラ外に保存した設定を読み込む
+      user_set_path: "C:/work/SPD/instrument_capture_api/src/config/hardware_mecheye/mecheye_param_20261110.json" # カメラ外に保存した設定を読み込む
       user_set: "hospital" # カメラ内の設定を読み込む
       # exposure: 10.0  # 2D固定露光時間、ms。
       # gain: 0.0

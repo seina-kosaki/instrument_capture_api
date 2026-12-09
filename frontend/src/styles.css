@@ -184,8 +184,9 @@ input::placeholder { color: #9ba6a2; }
 .tag-status { padding: 5px 8px; font: 8px var(--mono); }
 .tag-status.untagged { color: #a46c32; background: #f8efe1; }
 .tag-status.tagged { color: #246d58; background: #e5f1eb; }
-.tag-image-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; cursor: crosshair; background: #202c2b; }
-.tag-image-wrap > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.tag-image-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; cursor: default; background: #202c2b; }
+.tag-image-content { position: absolute; cursor: crosshair; }
+.tag-image-content > img { display: block; width: 100%; height: 100%; }
 .point-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .point-line { fill: none; stroke: #f9c45d; stroke-width: .35; vector-effect: non-scaling-stroke; }
 .point-dot { fill: #ef684f; stroke: white; stroke-width: .4; vector-effect: non-scaling-stroke; }

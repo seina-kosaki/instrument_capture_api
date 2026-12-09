@@ -51,8 +51,8 @@ def create_app(
         store = SessionBundleMetadataStore(s.data_dir)
     image_store = image_store or LocalFsImageStore(s.data_dir)
     camera_adapter = camera_port or CamlibCamera(
-        s.camera_param_yaml or (Path(__file__).resolve().parents[2] / "config" / "hardware_mecheye" / "camera_param.yaml"),
-        s.camera_id_yaml or (Path(__file__).resolve().parents[2] / "config" / "hardware_mecheye" / "camera_id.yaml"),
+        s.camera_param_yaml or (Path(__file__).resolve().parents[2] / "config" / "hardware_irayple" / "camera_param.yaml"),
+        s.camera_id_yaml or (Path(__file__).resolve().parents[2] / "config" / "hardware_irayple" / "camera_id.yaml"),
         s.camera_name,
         s.camera_buffer_name,
     )
