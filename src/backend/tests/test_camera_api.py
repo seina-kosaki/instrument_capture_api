@@ -65,10 +65,16 @@ def _jpeg_bytes() -> bytes:
 
 
 @pytest.fixture
-def camera_client(tmp_path: Path, catalog_db: Path) -> Iterator[tuple[TestClient, FakeCamera]]:
+def camera_client(
+    tmp_path: Path, catalog_db: Path, camera_id_yaml: Path
+) -> Iterator[tuple[TestClient, FakeCamera]]:
     """各テストにFakeカメラを注入したAPIクライアントを提供する。"""
     camera = FakeCamera()
-    settings = Settings(data_dir=tmp_path / "data", catalog_db=catalog_db)
+    settings = Settings(
+        data_dir=tmp_path / "data",
+        catalog_db=catalog_db,
+        camera_id_yaml=camera_id_yaml,
+    )
     fixed = datetime(2026, 10, 5, 10, 0, tzinfo=ZoneInfo("Asia/Tokyo"))
     with TestClient(create_app(settings, camera_port=camera, clock=lambda: fixed)) as client:
         yield client, camera
@@ -105,7 +111,7 @@ def test_camera_capture_when_ready_saves_image(
             tifffile.imwrite(depth_output, depth_values)
             camera.depth_content_type = DEPTH_TIFF_CONTENT_TYPE
         camera.depth_data = depth_output.getvalue()
-    session_id = client.post("/sessions", json={}).json()["session_id"]
+    session_id = client.post("/sessions", json={"camera_mount_type": "fixed"}).json()["session_id"]
     declaration = client.post(
         f"/sessions/{session_id}/declarations",
         json={"items": [{"instrument_uid": "INS-000001"}]},
@@ -161,7 +167,7 @@ def test_camera_capture_when_declaration_unconfirmed_does_not_trigger_camera(
     """未確認宣言の撮影要求ではカメラを駆動しない。"""
     # Arrange
     client, camera = camera_client
-    session_id = client.post("/sessions", json={}).json()["session_id"]
+    session_id = client.post("/sessions", json={"camera_mount_type": "fixed"}).json()["session_id"]
     declaration = client.post(
         f"/sessions/{session_id}/declarations",
         json={"items": [{"instrument_uid": "INS-000001"}]},
@@ -337,7 +343,7 @@ def test_camera_capture_invalid_depth_removes_partial_rgb(
     client, camera = camera_client
     camera.depth_data = b"invalid-png"
     camera.depth_content_type = depth_content_type
-    session_id = client.post("/sessions", json={}).json()["session_id"]
+    session_id = client.post("/sessions", json={"camera_mount_type": "fixed"}).json()["session_id"]
     declaration_id = client.post(
         f"/sessions/{session_id}/declarations",
         json={"items": [{"instrument_uid": "INS-000001"}]},

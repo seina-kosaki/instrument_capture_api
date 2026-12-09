@@ -31,6 +31,8 @@ class Session:
     location: str = ""
     lighting: str = ""
     camera_model: str = ""
+    camera_device: dict[str, object] | None = None
+    camera_mount_type: str | None = None
     notes: str = ""
 
 

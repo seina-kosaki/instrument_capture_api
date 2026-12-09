@@ -29,7 +29,10 @@ SELECT_STATEMENTS = {
     "hints": "SELECT * FROM hints",
 }
 INSERT_FIELDS = {
-    "sessions": ("session_id", "started_at", "closed_at", "operator", "location", "lighting", "camera_model", "notes"),
+    "sessions": (
+        "session_id", "started_at", "closed_at", "operator", "location", "lighting",
+        "camera_model", "camera_device_json", "camera_mount_type", "notes",
+    ),
     "declarations": ("declaration_id", "session_id", "items_json", "created_at", "confirmed", "confirmed_at", "arrangement_no", "copied_from"),
     "images": (
         "image_id", "declaration_id", "session_id", "arrangement_no", "path", "depth_path",
@@ -39,7 +42,11 @@ INSERT_FIELDS = {
     "hints": ("image_id", "instrument_uid", "instance_no", "visible", "hint_source", "center_json", "end_a_json", "end_b_json", "occluded", "added_after_capture"),
 }
 INSERT_STATEMENTS = {
-    "sessions": "INSERT INTO sessions(session_id, started_at, closed_at, operator, location, lighting, camera_model, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    "sessions": (
+        "INSERT INTO sessions(session_id, started_at, closed_at, operator, location, lighting, "
+        "camera_model, camera_device_json, camera_mount_type, notes) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    ),
     "declarations": "INSERT INTO declarations(declaration_id, session_id, items_json, created_at, confirmed, confirmed_at, arrangement_no, copied_from) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     "images": (
         "INSERT INTO images(image_id, declaration_id, session_id, arrangement_no, path, depth_path, "
@@ -147,6 +154,7 @@ def _insert_rows(connection: sqlite3.Connection, table: str, rows: list[dict[str
 
 
 _COLUMN_DEFAULTS: dict[str, dict[str, Any]] = {
+    "sessions": {"camera_device_json": None, "camera_mount_type": None},
     "images": {"depth_path": None, "camera_name": "unknown", "camera_status": "unknown", "location": ""},
 }
 

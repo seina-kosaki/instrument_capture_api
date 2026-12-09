@@ -15,8 +15,8 @@ tools: [read, edit, search, execute, web, "browser/openBrowserPage", "browser/re
 6. 自分が起動した検証用サーバーを停止する。ユーザーが継続利用する場合は、利用環境で許可された継続起動方法と準備完了を確認し、停止方法を伝える。
 
 ## モックとAPI接続
-- Pythonバックエンドと通信するフロントエンドでは、FastAPIではなくWebSocketを使用します。バックエンドは `127.0.0.1` のみで待ち受け、エンドポイントを `/ws` とします。ポート番号は `configs/` のYAMLで設定し、フロントエンドの接続先と一致させます。
-- WebSocketのメッセージはJSONとし、要求は `{"type":"request","id":"...","action":"...","payload":{}}`、応答は同じ `id` を含む `{"type":"response","id":"...","ok":true,"payload":{}}`、非同期通知は `{"type":"event","id":"...","name":"...","payload":{}}`、失敗は `{"type":"error","id":"...","error":{"code":"...","message":"..."}}` の形を基本とします。具体的な `action`、`payload`、イベント、エラー内容は合意済みAPI仕様に従います。
+- 既存フロントエンドがHTTP APIを使用している場合は、そのHTTP連携とAPI契約を維持し、HTTP API（既存のFastAPIを含む）を許可します。既存方式をWebSocketへ置き換えないでください。それ以外でPythonバックエンドと新たに連携させる場合はWebSocketを使用します。WebSocketの場合、バックエンドは `127.0.0.1` のみで待ち受け、エンドポイントを `/ws` とします。ポート番号は `configs/` のYAMLで設定し、フロントエンドの接続先と一致させます。
+- WebSocketを使用する場合、メッセージはJSONとし、要求は `{"type":"request","id":"...","action":"...","payload":{}}`、応答は同じ `id` を含む `{"type":"response","id":"...","ok":true,"payload":{}}`、非同期通知は `{"type":"event","id":"...","name":"...","payload":{}}`、失敗は `{"type":"error","id":"...","error":{"code":"...","message":"..."}}` の形を基本とします。具体的な `action`、`payload`、イベント、エラー内容は合意済みAPI仕様に従います。
 - 接続はループバックに限定し、許可するブラウザーOriginを対象フロントエンドの開発・配信元に絞ります。ポート競合や接続失敗を成功扱いせず、原因が分かる形で通知します。
 - VS CodeのF5はPythonバックエンドのエントリーポイント実行・デバッグに使い、フロントエンドの開発サーバーは別途起動します。プロジェクト固有の `launch.json` は原則作成しません。
 - UIとAPIの連携があり、API詳細が未確定の場合は、バックエンド実装より先に、TypeScriptフロントエンドを単体で起動・操作できるモックを実装してください。既存仕様にあるAPI概要・初期仕様を使い、モック上で画面と操作を確認します。

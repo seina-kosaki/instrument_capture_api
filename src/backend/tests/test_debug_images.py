@@ -58,8 +58,13 @@ def test_single_mode_declared_only_is_rendered(client):
     assert (client.data_dir / "2026-10-05" / sid / "debug" / f"{iid}.jpg").exists()
 
 
-def test_can_be_disabled(tmp_path: Path, catalog_db: Path) -> None:
-    s = Settings(data_dir=tmp_path, catalog_db=catalog_db, save_debug_images=False)
+def test_can_be_disabled(tmp_path: Path, catalog_db: Path, camera_id_yaml: Path) -> None:
+    s = Settings(
+        data_dir=tmp_path,
+        catalog_db=catalog_db,
+        camera_id_yaml=camera_id_yaml,
+        save_debug_images=False,
+    )
     fixed = datetime(2026, 10, 5, 10, tzinfo=ZoneInfo("Asia/Tokyo"))
     with TestClient(create_app(s, clock=lambda: fixed)) as c:
         c.data_dir = tmp_path

@@ -1,17 +1,28 @@
 from __future__ import annotations
 
+import logging
 from contextlib import suppress
 
 from fastapi import APIRouter, Request, Response
 
+from ...adapters.camlib_camera import CameraConfigurationError
+from ...domain.errors import InvalidInput
 from ..schemas import DeclarationIn, DeclarationOut, SessionIn, SessionOut
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
+logger = logging.getLogger(__name__)
 
 
 @router.post("", response_model=SessionOut, status_code=201)
 def start_session(request: Request, body: SessionIn):
-    return SessionOut.of(request.app.state.c.capture.start_session(**body.model_dump()))
+    try:
+        camera_device = request.app.state.read_camera_device()
+    except CameraConfigurationError as exc:
+        logger.error("セッション開始時にカメラID設定を解決できません: %s", exc)
+        raise InvalidInput(str(exc)) from exc
+    fields = body.model_dump()
+    fields["camera_device"] = camera_device
+    return SessionOut.of(request.app.state.c.capture.start_session(**fields))
 
 
 @router.get("/{session_id}", response_model=SessionOut)

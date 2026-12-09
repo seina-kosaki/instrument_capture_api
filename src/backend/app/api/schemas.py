@@ -47,12 +47,15 @@ class SessionIn(BaseModel):
     lighting: str = ""
     camera_model: str = ""
     notes: str = ""
+    camera_mount_type: Literal["fixed", "robot_hand_mounted"]
 
 
 class SessionOut(SessionIn):
     session_id: str
     started_at: str
     closed_at: Optional[str] = None
+    camera_mount_type: Literal["fixed", "robot_hand_mounted"] | None = None
+    camera_device: dict[str, object] | None = None
 
     @classmethod
     def of(cls, s: Session) -> "SessionOut":

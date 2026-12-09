@@ -79,8 +79,25 @@ def catalog_db(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def client(tmp_path: Path, catalog_db: Path) -> Iterator[TestClient]:
-    s = Settings(data_dir=tmp_path / "data", catalog_db=catalog_db, target_single_arrangements=2, target_multi_arrangements=2)
+def camera_id_yaml(tmp_path: Path) -> Path:
+    """セッション開始テスト用のカメラID設定を作成する。"""
+    config_path = tmp_path / "camera_id.yaml"
+    config_path.write_text(
+        "cameras:\n  test_camera:\n    device_id: 'test-device-1'\n",
+        encoding="utf-8",
+    )
+    return config_path
+
+
+@pytest.fixture
+def client(tmp_path: Path, catalog_db: Path, camera_id_yaml: Path) -> Iterator[TestClient]:
+    s = Settings(
+        data_dir=tmp_path / "data",
+        catalog_db=catalog_db,
+        camera_id_yaml=camera_id_yaml,
+        target_single_arrangements=2,
+        target_multi_arrangements=2,
+    )
     fixed = datetime(2026, 10, 5, 10, 0, tzinfo=ZoneInfo("Asia/Tokyo"))
     with TestClient(create_app(s, clock=lambda: fixed)) as c:
         c.data_dir = s.data_dir
@@ -94,7 +111,9 @@ def png_bytes(w=64, h=48, color=(120, 130, 140)) -> bytes:
 
 
 def make_decl(client, items, confirm=True):
-    sid = client.post("/sessions", json={"operator": "t"}).json()["session_id"]
+    sid = client.post(
+        "/sessions", json={"operator": "t", "camera_mount_type": "fixed"}
+    ).json()["session_id"]
     d = client.post(f"/sessions/{sid}/declarations", json={"items": items}).json()
     if confirm:
         client.post(f"/declarations/{d['declaration_id']}/confirm")

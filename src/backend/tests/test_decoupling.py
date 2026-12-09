@@ -22,14 +22,14 @@ class InMemoryCatalog:
         return self._d.get(uid)
 
 
-def test_swap_catalog(tmp_path: Path, catalog_db: Path) -> None:
+def test_swap_catalog(tmp_path: Path, catalog_db: Path, camera_id_yaml: Path) -> None:
     """明示注入したカタログを使い、既定SQLiteを開かずにAPIを構築する。"""
     # Arrange
-    s = Settings(data_dir=tmp_path, catalog_db=catalog_db)
+    s = Settings(data_dir=tmp_path, catalog_db=catalog_db, camera_id_yaml=camera_id_yaml)
 
     # Act
     with TestClient(create_app(s, catalog=InMemoryCatalog(), clock=lambda: datetime(2026, 1, 1, tzinfo=ZoneInfo("Asia/Tokyo")))) as c:
         # Assert
         assert [i["instrument_uid"] for i in c.get("/instruments").json()] == ["X-1"]
-        sid = c.post("/sessions", json={}).json()["session_id"]
+        sid = c.post("/sessions", json={"camera_mount_type": "fixed"}).json()["session_id"]
         assert c.post(f"/sessions/{sid}/declarations", json={"items": [{"instrument_uid": "X-1"}]}).status_code == 201

@@ -5,7 +5,7 @@ from .conftest import make_decl, png_bytes, upload
 
 def test_start_session_when_created_uses_time_sortable_unique_id(client):
     # Arrange
-    payload = {"operator": "test"}
+    payload = {"operator": "test", "camera_mount_type": "fixed"}
 
     # Act
     first = client.post("/sessions", json=payload).json()
@@ -35,14 +35,14 @@ def test_cannot_upload_before_confirm(client):
 
 
 def test_unknown_instrument_rejected(client):
-    sid = client.post("/sessions", json={}).json()["session_id"]
+    sid = client.post("/sessions", json={"camera_mount_type": "fixed"}).json()["session_id"]
     r = client.post(f"/sessions/{sid}/declarations", json={"items": [{"instrument_uid": "INS-999999"}]})
     assert r.status_code == 400
 
 
 def test_declaration_rejects_count_field(client):
     # Arrange
-    session_id = client.post("/sessions", json={}).json()["session_id"]
+    session_id = client.post("/sessions", json={"camera_mount_type": "fixed"}).json()["session_id"]
 
     # Act
     response = client.post(
@@ -89,7 +89,7 @@ def test_declaration_set_allows_missing_and_repeated_instrument_hints(client):
 
 def test_declaration_when_duplicate_instrument_uids_are_submitted_stores_one_candidate(client):
     # Arrange
-    session_id = client.post("/sessions", json={}).json()["session_id"]
+    session_id = client.post("/sessions", json={"camera_mount_type": "fixed"}).json()["session_id"]
 
     # Act
     response = client.post(

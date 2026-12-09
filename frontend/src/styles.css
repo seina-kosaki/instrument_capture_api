@@ -89,8 +89,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .section-kicker { display: flex; justify-content: space-between; margin: 0 0 29px; }
 .section-kicker span { font-family: 'Noto Sans JP', sans-serif; letter-spacing: 0; }
 .field-label { margin: 0 0 8px; color: #4d5d59; font-size: 11px; font-weight: 600; }
-.form-panel input, .tag-meta-row input, .tag-tools select { height: 42px; padding: 0 12px; color: var(--ink); background: #fff; border: 1px solid #d8e1dc; border-radius: 0; font-size: 12px; }
-.form-panel input { margin-bottom: 22px; }
+.form-panel input, .form-panel select, .tag-meta-row input, .tag-tools select { height: 42px; padding: 0 12px; color: var(--ink); background: #fff; border: 1px solid #d8e1dc; border-radius: 0; font-size: 12px; }
+.form-panel input, .form-panel select { margin-bottom: 22px; }
 input::placeholder { color: #9ba6a2; }
 .form-note { display: flex; align-items: center; gap: 8px; margin: auto 0 17px; color: #788782; font-size: 10px; }
 .form-note svg { color: #2a9575; }

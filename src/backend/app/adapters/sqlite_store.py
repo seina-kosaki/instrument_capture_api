@@ -12,7 +12,8 @@ from ..domain.models import Declaration, DeclarationItem, Hint, Image, Point, Se
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sessions(
   session_id TEXT PRIMARY KEY, started_at TEXT NOT NULL, closed_at TEXT,
-  operator TEXT, location TEXT, lighting TEXT, camera_model TEXT, notes TEXT);
+  operator TEXT, location TEXT, lighting TEXT, camera_model TEXT,
+  camera_device_json TEXT, camera_mount_type TEXT, notes TEXT);
 CREATE TABLE IF NOT EXISTS declarations(
   declaration_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, items_json TEXT NOT NULL,
   created_at TEXT NOT NULL, confirmed INTEGER NOT NULL DEFAULT 0, confirmed_at TEXT,
@@ -64,8 +65,17 @@ class SqliteMetadataStore:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         with self._conn() as c:
             c.executescript(SCHEMA)
+            self._ensure_session_columns(c)
             self._ensure_image_columns(c)
             self._ensure_annotation_columns(c)
+
+    @staticmethod
+    def _ensure_session_columns(connection: sqlite3.Connection) -> None:
+        """既存セッションDBへカメラ設定と設置タイプの列を追加する。"""
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(sessions)")}
+        for name in ("camera_device_json", "camera_mount_type"):
+            if name not in columns:
+                connection.execute(f"ALTER TABLE sessions ADD COLUMN {name} TEXT")
 
     @staticmethod
     def _ensure_image_columns(connection: sqlite3.Connection) -> None:
@@ -101,16 +111,55 @@ class SqliteMetadataStore:
     # ---- sessions
     def add_session(self, s: Session) -> None:
         with self._conn() as c:
-            c.execute("INSERT INTO sessions VALUES(?,?,?,?,?,?,?,?)", (s.session_id, s.started_at, s.closed_at, s.operator, s.location, s.lighting, s.camera_model, s.notes))
+            c.execute(
+                """INSERT INTO sessions(
+                    session_id, started_at, closed_at, operator, location,
+                    lighting, camera_model, camera_device_json,
+                    camera_mount_type, notes
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    s.session_id,
+                    s.started_at,
+                    s.closed_at,
+                    s.operator,
+                    s.location,
+                    s.lighting,
+                    s.camera_model,
+                    json.dumps(s.camera_device, ensure_ascii=False) if s.camera_device is not None else None,
+                    s.camera_mount_type,
+                    s.notes,
+                ),
+            )
 
     def get_session(self, session_id: str) -> Session | None:
         with self._conn() as c:
             r = c.execute("SELECT * FROM sessions WHERE session_id=?", (session_id,)).fetchone()
-        return None if r is None else Session(**dict(r))
+        if r is None:
+            return None
+        fields = dict(r)
+        device_json = fields.pop("camera_device_json", None)
+        fields["camera_device"] = json.loads(device_json) if device_json is not None else None
+        return Session(**fields)
 
     def update_session(self, s: Session) -> None:
         with self._conn() as c:
-            c.execute("UPDATE sessions SET closed_at=?, operator=?, location=?, lighting=?, camera_model=?, notes=? WHERE session_id=?", (s.closed_at, s.operator, s.location, s.lighting, s.camera_model, s.notes, s.session_id))
+            c.execute(
+                """UPDATE sessions SET
+                    closed_at=?, operator=?, location=?, lighting=?, camera_model=?,
+                    camera_device_json=?, camera_mount_type=?, notes=?
+                    WHERE session_id=?""",
+                (
+                    s.closed_at,
+                    s.operator,
+                    s.location,
+                    s.lighting,
+                    s.camera_model,
+                    json.dumps(s.camera_device, ensure_ascii=False) if s.camera_device is not None else None,
+                    s.camera_mount_type,
+                    s.notes,
+                    s.session_id,
+                ),
+            )
 
     # ---- declarations
     @staticmethod

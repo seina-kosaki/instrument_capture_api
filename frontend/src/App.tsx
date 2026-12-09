@@ -25,6 +25,7 @@ import {
   ApiError,
   apiRequest,
   imageUrl,
+  type CameraMountType,
   type CameraStatus,
   type Declaration,
   type Hint,
@@ -71,6 +72,7 @@ function App() {
   const [selected, setSelected] = useState<Record<string, true>>({});
   const [operator, setOperator] = useState("");
   const [location, setLocation] = useState("");
+  const [cameraMountType, setCameraMountType] = useState<CameraMountType | "">("");
   const [camera, setCamera] = useState<CameraStatus>(EMPTY_CAMERA);
   const [captureMode, setCaptureMode] = useState<CaptureMode>("imaging");
   const [previewTick, setPreviewTick] = useState(0);
@@ -136,10 +138,11 @@ function App() {
 
   function startSession(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!cameraMountType) return;
     void run(
       () => apiRequest<Session>("/sessions", {
         method: "POST",
-        body: JSON.stringify({ operator, location }),
+        body: JSON.stringify({ operator, location, camera_mount_type: cameraMountType }),
       }),
       (created) => {
         setSession(created);
@@ -148,6 +151,7 @@ function App() {
         setRecentImages([]);
         setImage(null);
         setHints([]);
+        setCameraMountType("");
         setStep("declaration");
       },
     );
@@ -492,6 +496,12 @@ function App() {
                 <input id="operator" value={operator} onChange={(event) => setOperator(event.target.value)} placeholder="氏名または識別子" />
                 <label className="field-label" htmlFor="location">撮影場所</label>
                 <input id="location" value={location} onChange={(event) => setLocation(event.target.value)} placeholder="例：器材準備室" />
+                <label className="field-label" htmlFor="camera-mount-type">カメラ設置タイプ（必須）</label>
+                <select id="camera-mount-type" value={cameraMountType} onChange={(event) => setCameraMountType(event.target.value as CameraMountType | "")} required>
+                  <option value="">選択してください</option>
+                  <option value="fixed">固定カメラ</option>
+                  <option value="robot_hand_mounted">移動カメラ</option>
+                </select>
                 <div className="form-note"><Circle size={9} fill="currentColor" /> カメラは撮影PCに接続されたcamlibデバイスを使用します。</div>
                 <button className="button button-primary button-wide" type="submit" disabled={busy}>
                   セッションを開始 <ArrowRight size={17} />

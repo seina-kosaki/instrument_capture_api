@@ -11,12 +11,16 @@ export type Instrument = {
   status: string;
 };
 
+export type CameraMountType = "fixed" | "robot_hand_mounted";
+
 export type Session = {
   session_id: string;
   operator: string;
   location: string;
   lighting: string;
   camera_model: string;
+  camera_mount_type: CameraMountType | null;
+  camera_device: Record<string, unknown> | null;
   notes: string;
   started_at: string;
   closed_at: string | null;

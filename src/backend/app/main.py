@@ -13,7 +13,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from .adapters.camlib_camera import CamlibCamera
+from .adapters.camlib_camera import CamlibCamera, load_camera_configuration
 from .adapters.fs_image_store import LocalFsImageStore
 from .adapters.legacy_storage_migration import migrate_legacy_storage, relocate_legacy_data_root
 from .adapters.session_bundle_store import SessionBundleMetadataStore
@@ -50,12 +50,18 @@ def create_app(
         migrate_legacy_storage(s.data_dir, catalog)
         store = SessionBundleMetadataStore(s.data_dir)
     image_store = image_store or LocalFsImageStore(s.data_dir)
+    camera_id_yaml = s.camera_id_yaml or (Path(__file__).resolve().parents[2] / "config" / "hardware_irayple" / "camera_id.yaml")
     camera_adapter = camera_port or CamlibCamera(
         s.camera_param_yaml or (Path(__file__).resolve().parents[2] / "config" / "hardware_irayple" / "camera_param.yaml"),
-        s.camera_id_yaml or (Path(__file__).resolve().parents[2] / "config" / "hardware_irayple" / "camera_id.yaml"),
+        camera_id_yaml,
         s.camera_name,
         s.camera_buffer_name,
     )
+
+    def read_camera_device() -> dict[str, object]:
+        camera_name, camera_config = load_camera_configuration(camera_id_yaml, s.camera_name)
+        return {"cameras": {camera_name: camera_config}}
+
     camera_service = CameraService(camera_adapter)
 
     capture = CaptureService(store, image_store, catalog, now, s.max_upload_mb * 1024 * 1024)
@@ -84,6 +90,7 @@ def create_app(
     app = FastAPI(title="Instrument Capture API", version="0.1.0", lifespan=lifespan)
     app.add_middleware(CORSMiddleware, allow_origins=list(s.cors_origins), allow_methods=["*"], allow_headers=["*"])
     app.state.c = Container(catalog=catalog, capture=capture, tagging=tagging, stats=stats_svc, reports=reports, export=ExportService(store, catalog), debug=debug, camera=camera_service, today=today)
+    app.state.read_camera_device = read_camera_device
 
     @app.exception_handler(DomainError)
     async def _domain_error(_: Request, exc: DomainError):
