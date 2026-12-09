@@ -2,11 +2,12 @@
 
 ## 目的・対象
 
-本APIが作成・利用するセッション単位の `metadata.sqlite3` の現行スキーマを明文化する。外部連携SQL、器具マスタ、旧DB移行SQLは対象外。SQL文をAPIレスポンスとして出力する機能を定めるものではない。
+本APIが作成・利用するセッション単位の `metadata.sqlite3` の現行スキーマと、合意済みのセッションカメラ記録追加仕様を明文化する。追加仕様は実装前である。外部連携SQL、器具マスタ、旧DB移行SQLは対象外。SQL文をAPIレスポンスとして出力する機能を定めるものではない。
 
-- AI開発: いいえ。フロントエンド変更: No。バックエンド/API: Yes（既存のPython / FastAPI、実装変更なし）。
+- AI開発: いいえ。フロントエンド変更: Yes（既存のReact / TypeScript）。バックエンド/API: Yes（既存のPython / FastAPI）。
 - 入力: セッション、宣言、撮影画像、タグなどの既存API処理で得られるデータ。出力: セッションごとのSQLiteファイル。画像ファイル自体はDB外に保存する。
 - 保存先の設定とバンドル構成は [README](../../README.md#保存データ)、画像削除時の扱いは[撮影履歴・タグ付け操作・画像削除仕様](../capture-history-tagging-deletion-spec.md#削除対象の保存データ)を参照。
+- セッションカメラ記録の動作は[セッションのカメラ情報記録仕様](../camera-session-recording-spec.md)を参照。
 
 各表の「既定値なし」はDDLに `DEFAULT` の指定がないことを示す。「NULL可」はSQLiteのDDL上の可否であり、通常のrowidテーブルにおける明示的な `NOT NULL` のない `TEXT PRIMARY KEY` はNULLを許す。`INTEGER` の真偽値はアプリケーションで0/1として保存するが、DDLに値域制約はない。
 
@@ -20,6 +21,8 @@
 | location | TEXT | 可 | なし | なし | 撮影場所 |
 | lighting | TEXT | 可 | なし | なし | 照明 |
 | camera_model | TEXT | 可 | なし | なし | カメラ型番 |
+| camera_device_json | TEXT | 可 | なし | なし | 設定ファイルから取得した使用カメラ設定のJSON文字列。新規セッションでは `cameras` をルートキーとし、使用カメラの項目だけを保存する。既存セッションではNULL |
+| camera_mount_type | TEXT | 可 | なし | なし | カメラ設置タイプ。新規セッションでは `fixed` または `robot_hand_mounted`。既存セッションではNULL |
 | notes | TEXT | 可 | なし | なし | 備考 |
 
 ## declarations
@@ -105,10 +108,11 @@
 - 明示的な索引は `ix_images_session`（`images(session_id)`）、`ix_images_decl`（`images(declaration_id)`）、`ix_images_date`（`images(captured_at)`）、`ix_annotation_image`（`annotation_revisions(session_id, image_id, tag_revision)`）。
 - データルートは `IC_DATA_DIR` で指定し、既定はプロジェクトの親ディレクトリの `shared_data`。API初期化時に保存先を準備し、セッション開始時に開始日の `YYYY-MM-DD/{session_id}/metadata.sqlite3` を作成して `sessions` に保存する。宣言作成・確認・配置変更、撮影、タグ保存、セッション終了などの処理で該当DBを更新し、取得時に参照する。
 - 既存DBをストアで開く際、`images.camera_name`、`camera_status`、`location`、`depth_path` と `annotation_revisions.exported_at` が不足していれば、それぞれ上記の定義で `ALTER TABLE` により追加する。追加列の物理的な順序は新規DBと異なり得る。
+- 既存DBをストアで開く際、`sessions.camera_device_json` と `camera_mount_type` が不足していれば、それぞれ `TEXT` 列として `ALTER TABLE` で追加する。既存行の値は `NULL` となる。追加列の物理的な順序は新規DBと異なり得る。
 - 画像削除時は対象の `hints`、`annotation_revisions`、`images` の行を明示的に削除する。セッション削除時はDBを含むバンドルを削除する。
 
 ## 受け入れ条件
 
-- 対象DBの全6テーブルについて、列、型、NULL可否、既定値、DDL制約、意味が現行実装と一致する。
-- 明示的な索引、DB配置、作成・更新時点と既存DBへの列追加が現行実装と一致する。
-- 外部連携SQL、器具マスタ、旧DB移行SQLやAPI・実装の変更を含まない。
+- 既存6テーブルの列、型、NULL可否、既定値、DDL制約、意味は現行実装と一致し、`sessions`には合意済みの2列を追加する。
+- 明示的な索引、DB配置、作成・更新時点と既存DBへの列追加が現行仕様および本書の追加仕様と一致する。
+- 外部連携SQL、器具マスタ、旧DB移行SQLは対象外。今回のセッションAPI契約は[セッションメタデータAPI契約](../contracts/session-metadata.md)で定める。

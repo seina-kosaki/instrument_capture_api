@@ -28,10 +28,11 @@ APIバックエンドの層（依存は上→下の一方向）:
 
 ```
 Instrument(uid, name, category_path)  ← `sample_details`のSQLiteが正本。階層はIDに含めない
-Session → Declaration(candidate_instruments:[uid,name_snapshot], confirmed, arrangement_no) → Image
+Session(camera_model, camera_device_json, camera_mount_type) → Declaration(candidate_instruments:[uid,name_snapshot], confirmed, arrangement_no) → Image
                                                                                    └→ Hint(InstanceHint) ×N
 ```
 - **Declaration（宣言）**: 撮影対象となり得る器具IDの集合。個数や撮影モードは宣言せず、画像ごとに実際に写ったHintから判断する。確認(`confirm`)前は撮影不可。
+- **Session（セッション）**: 開始時にカメラ設置タイプと、設定ファイルから取得した使用デバイス設定を記録する。詳細は[セッションのカメラ情報記録仕様](../../docs/camera-session-recording-spec.md)を参照。
 - **arrangement_no**: 「配置し直しました」で増える。連写と置き直しを区別し、集計は枚数でなく**配置数**を主指標にする。
 - **Image**: 無加工で保存。`tag_status` = untagged / tagged。取得場所、取得時刻、`camera_id.yaml`の名称、カメラ状態は撮影時点の値を保存する。
 - **DeclarationItem**: `instrument_uid`に加えて器具名をスナップショット保存し、器具マスタの名称変更後も撮影時表示を維持する。

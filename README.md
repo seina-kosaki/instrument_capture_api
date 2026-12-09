@@ -36,7 +36,7 @@ npm run dev
 |---|---|
 | SQLite器具マスタとの連携 | APIが`IC_CATALOG_DB`（既定`C:\work\SPD\master\dataset.sqlite`）を読む。DB更新後は`POST /instruments/reload`で反映（API再起動不要） |
 | セッションの削除 | `POST /sessions/{id}/close`後に`DELETE /sessions/{id}`を呼ぶ。専用DB・画像・該当dataset membershipを削除 |
-| 撮影前の対象物・情報の事前登録 | セッション（撮影者・場所・照明・カメラ型番）＋宣言（撮影候補となる器具の種類）＋配置確認 |
+| 撮影前の対象物・情報の事前登録 | セッション（撮影者・場所・照明・カメラ型番・設置タイプ・使用デバイス）＋宣言（撮影候補となる器具の種類）＋配置確認。[カメラ記録仕様](docs/camera-session-recording-spec.md)を参照 |
 | カメラ接続・プレビュー・撮影 | FastAPIの`/camera/*` APIがcamlibだけを使用。設定は`src/config/hardware/` |
 | 撮影後のタグ付け | 器具を選び、画像上で 中心 → 端点A → 端点B をクリック（端点は省略可） |
 | 解析 | React画面の「解析」ビューで達成状況・次に撮影する器具・日次集計・CSV出力・日次HTMLレポートを操作 |
@@ -62,9 +62,9 @@ shared_data/
 
 `session_id`は`session_HHMMSS_microseconds_<random>`形式です。日付は親フォルダーが持つためIDには含めず、同じ日付フォルダー内では名前順がおおむね開始時刻順になります。
 
-メタデータには撮影時点の器具ID/名称、画像相対パス、タグ状態、撮影場所、取得時刻、camera_id.yamlの名称、カメラ状態を保存します。RGBの相対パスは`images.path`、深度画像の相対パスは`images.depth_path`に保存し、depth未取得時は`NULL`になります。撮影・画像取得・一覧APIの応答にも`depth_path`を含めます。
+セッションメタデータにはカメラ設置タイプと、設定ファイルから取得した使用デバイスのJSONスナップショットも保存します。セッション開始API・保存項目は[カメラ記録仕様](docs/camera-session-recording-spec.md)を参照してください。画像メタデータには撮影時点の器具ID/名称、画像相対パス、タグ状態、撮影場所、取得時刻、camera_id.yamlの名称、カメラ状態を保存します。RGBの相対パスは`images.path`、深度画像の相対パスは`images.depth_path`に保存し、depth未取得時は`NULL`になります。撮影・画像取得・一覧APIの応答にも`depth_path`を含めます。
 
-カメラ設定など増減する項目は`meta_json`にスキーマバージョン付きで格納します。画像を1件削除する場合は`DELETE /images/{image_id}`を利用し、SQL行・タグ・raw/depth/debug画像をまとめて削除します。
+画像ごとの増減する撮影項目は`meta_json`にスキーマバージョン付きで格納します。セッション単位のカメラ設定記録は[カメラ記録仕様](docs/camera-session-recording-spec.md)に従います。画像を1件削除する場合は`DELETE /images/{image_id}`を利用し、SQL行・タグ・raw/depth/debug画像をまとめて削除します。
 
 旧`meta.sqlite3`、旧セッションDB、旧画像領域は`IC_LEGACY_DATA_DIR`を明示した場合に各セッションバンドルへコピー移行します。セッション削除APIは終了済みセッションのみを対象とし、バンドルと日次レポートを更新します。OSから直接削除した場合も、次のストア操作時に削除済みDBを再走査して除外します。
 
